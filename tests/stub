@@ -1,0 +1,30 @@
+#!/bin/bash
+# Stand-in for the system commands the script reads. The answer of each one
+# is set by a FAKE_* variable. Without any variable every check passes.
+case "$(basename "$0") $*" in
+  "sw_vers -productVersion")   echo "${FAKE_MACOS:-27.3}" ;;
+  "defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser")
+                               if [ -n "$FAKE_AUTOLOGIN" ]; then echo "$FAKE_AUTOLOGIN"; else exit 1; fi ;;
+  "defaults -currentHost read com.apple.screensaver idleTime")
+                               echo "${FAKE_SAVER:-0}" ;;
+  defaults\ read\ *Info.plist*) echo "10.0.0.0" ;;
+  dscl\ *)                     [ "$FAKE_EMPTY_PASSWORD" = 1 ] ;;
+  bioutil\ *)                  printf 'User 501:\t1 biometric template(s)\n' ;;
+  sysadminctl\ *)              echo "2026-01-01 00:00:00.000 sysadminctl[1:1] ${FAKE_LOCK:-screenLock delay is immediate}" >&2 ;;
+  "pmset -g custom")           printf 'Battery Power:\n displaysleep         %s\nAC Power:\n displaysleep         %s\n' \
+                                 "${FAKE_DISPLAY_BATTERY:-2}" "${FAKE_DISPLAY_AC:-5}" ;;
+  socketfilterfw\ *)           echo "${FAKE_FIREWALL:-Firewall is enabled. (State = 1)}" ;;
+  fdesetup\ *)                 echo "${FAKE_FILEVAULT:-FileVault is On.}" ;;
+  pgrep\ *)                    [ "$FAKE_PM_RUNNING" != 0 ] ;;
+  spctl\ *)                    echo "${FAKE_GATEKEEPER:-assessments enabled}" ;;
+  csrutil\ *)                  echo "${FAKE_SIP:-System Integrity Protection status: enabled.}" ;;
+  "xprotect status")           printf 'XProtect launch scans: %s\nXProtect background scans: enabled\n' "${FAKE_XPROTECT:-enabled}" ;;
+  "xprotect version")          echo "Version: 5380 Installed: 2026-12-18 18:44:18 +0000" ;;
+  systemextensionsctl\ *)      echo "* * X com.eset.endpoint (9.1/9.1) ESET Real-time File System Protection [${FAKE_ESET_REALTIME:-activated enabled}]" ;;
+  upd\ *)                      printf 'EM002\t 34360 (%s)\tDetection engine\n' "${FAKE_ESET_ENGINE:-$(date +%Y%m%d)}" ;;
+  lic\ *)                      printf 'Status: %s\nValidity: %s\n' "${FAKE_ESET_STATUS:-Activated}" "${FAKE_ESET_VALID:-2099-01-01}" ;;
+  system_profiler\ *)          printf '      Model Name: Test Mac\n      Model Identifier: Mac0,0\n      Serial Number (system): TEST000000\n' ;;
+  scutil\ *)                   echo "Test-Mac" ;;
+  "id -F")                     echo "Test User" ;;
+  *)                           echo "stub: unexpected call: $(basename "$0") $*" >&2; exit 64 ;;
+esac
